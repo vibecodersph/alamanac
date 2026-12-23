@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9f7">
+  <title>Projectile motion · Alamanac</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="shared.js"></script>
+  <script defer src="physics.js"></script>
+  <script defer src="projectile.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+  <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.9 2.9 0 1 1 4.5 2.4Q12 12.3 12 14m0 3h.01"/></symbol>
+  <symbol id="curve" viewBox="0 0 24 24"><path d="M3 19Q12-10 21 19" stroke-dasharray="3 3"/><circle cx="4" cy="17" r="2" fill="currentColor"/><path d="M17 18h4l1-4"/></symbol>
+  <symbol id="cap" viewBox="0 0 24 24"><path d="m1 9 11-5 11 5-11 5zM5 11v6q7 5 14 0v-6m3-1v6"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></symbol>
+  <symbol id="speed" viewBox="0 0 24 24"><path d="M4 19a10 10 0 1 1 16 0ZM12 14l5-6M5 13h1m1-5 .8.8M12 6v1m6 6h1"/><circle cx="12" cy="14" r="1"/></symbol>
+  <symbol id="angle" viewBox="0 0 24 24"><path d="M18 4 3 19h18m-7 0a11 11 0 0 0-3.2-7.8"/></symbol>
+  <symbol id="height" viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18m6-18v18"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></symbol>
+  <symbol id="shrink" viewBox="0 0 24 24"><path d="M8 4v5H3m18 0h-5V4M8 20v-5H3m18 0h-5v5"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4q0-2 2-1l13 8q2 1 0 2L8 21q-2 1-2-1Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M7 5v14m10-14v14" stroke-width="5"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="distance" viewBox="0 0 24 24"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/></symbol>
+</svg>
+<header>
+  <div class="wrap nav">
+    <div class="brand"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M3 30C12-1 24-1 35 30" fill="none" stroke="#fc6128" stroke-width="4.5" stroke-linecap="round"/><path d="M14 30Q21 12 27 30" fill="none" stroke="#fc6128" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="7" r="4" fill="#fc6128"/></svg>Alamanac</div>
+    <a class="back3d" href="index.html#projectile">← 3D lab</a>
+    <button class="formulas" data-dialog="sheet"><svg class="icon"><use href="#book"/></svg>Formula sheet</button>
+    <button class="help" aria-label="How to use Alamanac" title="How to use Alamanac" data-dialog="guide"><svg class="icon"><use href="#help"/></svg></button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <h1>Projectile motion</h1>
+    <nav aria-label="Lesson views">
+      <button aria-pressed="true" aria-controls="simulation"><svg class="icon"><use href="#curve"/></svg>Simulation</button>
+      <button aria-pressed="false" aria-controls="practice"><svg class="icon"><use href="#cap"/></svg>Practice</button>
+    </nav>
+  </div>
+  <div id="simulation">
+    <section class="card simulator" aria-label="Trajectory simulator">
+      <div class="scene">
+        <svg id="plot" role="img" aria-label="Projectile trajectory"></svg>
+        <div class="tools">
+          <button id="toggleGrid" aria-pressed="true" title="Toggle grid" aria-label="Show grid"><svg class="icon"><use href="#grid"/></svg></button>
+          <button id="zoom" aria-label="Expand simulation" title="Expand simulation"><svg class="icon"><use href="#expand"/></svg></button>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="primary" id="launch"><svg class="icon"><use href="#play"/></svg><span>Launch</span></button>
+        <button id="rewind" title="Rewind" aria-label="Rewind to start"><svg class="icon"><use href="#reset"/></svg></button>
+        <input type="range" id="timeline" aria-label="Flight time in seconds" min="0" step="any" value="0">
+        <span class="time"><b id="elapsed">0.00</b> / <span id="duration"></span> s</span>
+        <label class="rate">
+          <select id="rate" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+          <svg class="icon"><use href="#down"/></svg>
+        </label>
+      </div>
+    </section>
+    <section class="card settings" aria-labelledby="settingsTitle">
+      <div class="row">
+        <h2 id="settingsTitle">Launch settings</h2>
+        <button id="resetAll" title="Reset launch settings"><svg class="icon"><use href="#reset"/></svg>Reset</button>
+      </div>
+      <div id="controls"></div>
+      <div class="assumption"><svg class="icon"><use href="#info"/></svg> Constant gravity, no air resistance</div>
+    </section>
+    <section class="card metrics" aria-label="Predicted results" aria-live="polite">
+      <div><span class="metricIcon"><svg class="icon"><use href="#distance"/></svg></span><div>Horizontal range<strong><span id="range"></span> <small>m</small></strong></div></div>
+      <div><span class="metricIcon"><svg class="icon"><use href="#height"/></svg></span><div>Maximum height<strong><span id="peak"></span> <small>m</small></strong></div></div>
+      <div><span class="metricIcon"><svg class="icon"><use href="#clock"/></svg></span><div>Flight time<strong><span id="flight"></span> <small>s</small></strong></div></div>
+    </section>
+  </div>
+  <section id="practice" class="card" hidden aria-label="Practice questions">
+    <div class="row"><strong id="progress"></strong><span id="score"></span></div>
+    <form id="quiz">
+      <h2 id="question" tabindex="-1"></h2>
+      <div id="answers"></div>
+      <div id="feedback" role="status"></div>
+      <button class="primary" id="check">Check answer</button>
+    </form>
+  </section>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
+  <h2 id="sheetTitle">Formula sheet</h2>
+  <p>Launch at speed <i>v</i> and angle <i>θ</i> above horizontal, from height <i>h</i>. Take upward as positive. Gravity acts downward with constant magnitude <i>g</i>. Ignore drag.</p>
+  <dl>
+    <dt>Initial velocity</dt><dd>vₓ = v cos θ &nbsp; · &nbsp; vᵧ₀ = v sin θ</dd>
+    <dt>Position at time t</dt><dd>x = vₓ t &nbsp; · &nbsp; y = h + vᵧ₀ t − ½gt²</dd>
+    <dt>Vertical velocity</dt><dd>vᵧ = vᵧ₀ − gt</dd>
+    <dt>Maximum height above ground</dt><dd>H = h + vᵧ₀² / (2g)</dd>
+    <dt>Flight time until y = 0</dt><dd>T = (vᵧ₀ + √(vᵧ₀² + 2gh)) / g</dd>
+    <dt>Horizontal range</dt><dd>R = vₓ T</dd>
+  </dl>
+  <p>Use meters and seconds. Set your calculator to degrees for the launch angle. The two graph axes can use different scales. <a href="https://openstax.org/books/university-physics-volume-1/pages/4-3-projectile-motion" target="_blank" rel="noopener">OpenStax §4.3</a></p>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
+  <h2 id="guideTitle">Try a launch</h2>
+  <p>Drag a slider or type a value. The dashed path and the three predictions update immediately. The axes rescale to fit, so compare distances using the numbers on the grid.</p>
+  <p>Press <b>Launch</b> to watch the flight. Pause or drag the time slider to examine a point. Rewind returns the ball to the start. Reset restores the original settings.</p>
+  <p><b>Try this</b> &nbsp; Set the starting height to zero. Compare 30° and 60° at the same speed. Which launch stays in the air longer? Where do they land?</p>
+  <p>Open <b>Practice</b> to check your understanding. Its questions use their own starting values.</p>
+</dialog>
+</body>
+</html>
