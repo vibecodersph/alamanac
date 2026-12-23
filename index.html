@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="library.css">
   <script defer src="shared.js"></script>
   <script defer src="viewer.js"></script>
+  <script defer src="scene-gl.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -74,10 +75,23 @@
       <div class="workspace">
         <section id="stage" class="card">
           <div class="viewport">
+            <canvas id="orbitalSurface" aria-hidden="true" hidden></canvas>
+            <canvas id="sceneSurface" aria-hidden="true" hidden></canvas>
             <canvas id="model" tabindex="0"></canvas>
             <div class="tools" id="tools"></div>
             <span id="partTag"></span>
             <span class="hint" id="hint"></span>
+            <div id="orbitTools" hidden>
+              <button id="inspectShip">Inspect satellite</button>
+              <button id="equator" aria-pressed="true">Equator</button>
+            </div>
+            <span id="orbitFallback" hidden>Diagram mode</span>
+          </div>
+          <div id="assembly" hidden>
+            <div class="row"><b>Diwata-2 illustration</b><button id="returnFlight">Return to orbit</button></div>
+            <div id="shipParts"><button>All</button><button>Bus</button><button>Solar arrays</button><button>Optics</button></div>
+            <label>Separate parts <input id="split" type="range" min="0" max="100" value="0"></label>
+            <p id="shipInfo" aria-live="polite"></p>
           </div>
           <div id="playback" hidden>
             <button class="primary" id="start">Play</button>
@@ -88,6 +102,7 @@
         </section>
         <aside class="card" id="inspector">
           <div class="row"><h2>Lab controls</h2><button id="restore">Reset</button></div>
+          <button id="example" hidden></button>
           <div id="variables"></div>
           <div class="row"><h2>Inspect parts</h2><button id="solo" aria-pressed="false">Isolate</button></div>
           <div id="parts"></div>

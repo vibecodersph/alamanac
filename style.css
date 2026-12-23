@@ -25,7 +25,7 @@ button:active { transform: translateY(1px) }
 .wrap { width:min(1184px,92%); margin:auto }
 header { background:#fff; border-bottom:1px solid var(--line) }
 .nav { height:76px; gap:22px }
-.brand { gap:9px; font-size:25px; font-weight:730; letter-spacing:-1.1px }
+.brand { gap:9px; font-size:25px; font-weight:730; letter-spacing:-1.1px; text-decoration:none; color:inherit }
 .brand svg { width:37px }
 .crumbs { border-left:1px solid #d9dedf; padding:3px 0 3px 22px; gap:13px; color:var(--muted); font-size:14px; font-weight:500 }
 .crumbs .icon { width:15px; transform:rotate(-90deg); color:#929ba0 }
@@ -44,11 +44,12 @@ nav [aria-pressed=true] .icon { color:var(--orange); stroke-width:2.1 }
 #simulation { display:grid; grid-template-columns:minmax(0, 2.19fr) minmax(323px,1fr); gap:22px }
 .card { background:white; border:1px solid var(--line); border-radius:19px; overflow:hidden; box-shadow:0 3px 7px #14262f04,0 1px 2px #14262f05 }
 .simulator { display:flex; flex-direction:column; min-height:clamp(475px,39vw,520px) }
-.scene { flex:1; position:relative; background:#deeffa url(landscape.svg) center / 100% calc(100% - 54px) no-repeat; background-position:top; isolation:isolate }
-.scene:before { content:""; position:absolute; inset:auto 0 0; height:54px; background:linear-gradient(#c4d5a1,#e4eacb 28%,#f3f3df); z-index:-1 }
+.scene { flex:1; position:relative; padding-bottom:54px; background:linear-gradient(#ffffff42,#ffffff1f) content-box,#deeffa url(mayon.webp) bottom / cover no-repeat content-box; isolation:isolate }
+.scene:before { content:""; position:absolute; inset:auto 0 0; height:54px; background:linear-gradient(#a3b981,#dbe4c2 26%,#f1f3df); z-index:-1 }
+#ball { position:absolute; left:-23px; top:-23px; pointer-events:none; filter:drop-shadow(0 0 1px white) drop-shadow(0 2px 3px #1c2a2b80) }
 #plot { position:absolute; width:100%; height:100%; overflow:visible; font-size:12px; font-weight:500; color:#394f55; font-variant-numeric:tabular-nums }
 .tools { position:absolute; right:16px; top:16px; gap:8px }
-.tools button { width:36px; height:36px; border:1px solid #637b811f; background:#ffffffed; box-shadow:0 2px 4px #20384b0b; color:#334950 }
+.tools button { width:38px; height:38px; border:1px solid #637b811f; background:#ffffffed; box-shadow:0 2px 4px #20384b0b; color:#334950 }
 .tools button:hover { background:white; color:#bc461a }
 .tools .icon { width:18px }
 #toggleGrid[aria-pressed=false] { color:#819099; background:#ffffff9c }
@@ -108,9 +109,12 @@ dd { margin:1px 0 0; font-size:19px; font-family:Georgia,serif }
 #answers label { display:flex; gap:10px; align-items:center; padding:14px 16px; margin:10px 0; border:1px solid var(--line); border-radius:10px; cursor:pointer }
 #answers input { accent-color:var(--orange); margin:0; width:17px; height:17px; flex:none }
 #answers label:has(:checked) { background:#fff6f0; border-color:#fc8b56 }
+#answers label.is-correct { background:#eaf7f1; border-color:#1b8a62; color:#114a35 }
+#answers label.is-wrong { background:#fdf1ee; border-color:#c4452b; color:#6d2213 }
 #feedback { margin:22px 0; color:#42545c }
 #feedback b { display:block; color:#9e400f }
 #feedback.correct b { color:#147452 }
+.liveVelocity { font-size:13px; line-height:1.5; padding:10px 22px; background:#f4f8fa; border-top:1px solid var(--line); color:#2b404c; font-variant-numeric:tabular-nums }
 @media(max-width:1050px){
   .wrap { width:94% }
   .transport { padding:16px; gap:10px }
@@ -148,7 +152,8 @@ dd { margin:1px 0 0; font-size:19px; font-family:Georgia,serif }
   #rewind { width:28px }
   .card { border-radius:14px }
   .tools { top:9px; right:9px; gap:5px }
-  .tools button { width:31px; height:31px }
+  .tools button { width:38px; height:38px }
+  .liveVelocity { padding:9px 12px; font-size:12px }
   #plot { font-size:11px }
   .metrics>div { padding:0 3px; justify-content:center; font-size:12px; text-align:center }
   .metricIcon { display:none }
@@ -171,3 +176,8 @@ dd { margin:1px 0 0; font-size:19px; font-family:Georgia,serif }
 .back3d { color:#385970; text-decoration:none; font-weight:600; font-size:14px }
 .back3d:hover { text-decoration:underline }
 @media(max-width:560px) { header:has(.back3d) .brand {font-size:0;gap:0} }
+@media(pointer:coarse) {
+  input[type=range] { height:30px }
+  input[type=range]::-webkit-slider-thumb { width:22px; height:22px }
+  input[type=range]::-moz-range-thumb { width:16px; height:16px }
+}
