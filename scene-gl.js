@@ -208,6 +208,7 @@ function sceneRenderer(surface) {
     return { vao, count: mesh.count };
   }
   const sphereVao = setupMeshVao(makeSphere(36, 20));
+  const dotVao = setupMeshVao(makeSphere(10, 6)); // for tiny spheres without an outline: an electron cloud has thousands
   const cylVao = setupMeshVao(makeCylinder(20));
 
   // Layout per face vertex: pos(3) norm(3) color(4) meta(4) = 14 floats
@@ -282,7 +283,7 @@ function sceneRenderer(surface) {
       if (!id) { id = partNames.length; partIds.set(name, id); partNames.push(name); }
       return id;
     };
-    const opaqueSpheres = [], opaqueCyls = [], opaqueFaces = [], groundFaces = [], groundCyls = [];
+    const opaqueSpheres = [], opaqueDots = [], opaqueCyls = [], opaqueFaces = [], groundFaces = [], groundCyls = [];
     const transItems = [];
 
     for (const item of shapes) {
@@ -355,10 +356,10 @@ function sceneRenderer(surface) {
           r: cr, g: cg, b: cb, a: pickingOnly ? 1 : alpha, id, active, outline, kind: 0, mesh: "sphere"
         };
         if (isTrans) transItems.push(sph);
-        else opaqueSpheres.push(sph);
+        else (outline || rx > 0.06 ? opaqueSpheres : opaqueDots).push(sph);
       }
     }
-    return { partNames, opaqueSpheres, opaqueCyls, opaqueFaces, groundFaces, groundCyls, transItems };
+    return { partNames, opaqueSpheres, opaqueDots, opaqueCyls, opaqueFaces, groundFaces, groundCyls, transItems };
   }
 
   function applyCommon({ prog, u }, pass) {
@@ -396,6 +397,7 @@ function sceneRenderer(surface) {
 
   function drawOpaque(batches, pass) {
     drawInstBatch(sphereVao, batches.opaqueSpheres, pass);
+    drawInstBatch(dotVao, batches.opaqueDots, pass);
     drawInstBatch(cylVao, batches.opaqueCyls, pass);
     drawFaceBatch(batches.opaqueFaces, pass);
   }

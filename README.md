@@ -1,6 +1,6 @@
 # Alamanac
 
-An interactive science lab library for Filipino college students. This local prototype covers six concepts and 20 multiple-choice questions with explanations. It has no accounts, backend, analytics or build step.
+An interactive science lab library for Filipino college students. This local prototype covers seven concepts and 24 multiple-choice questions with explanations. It has no accounts, backend, analytics or build step.
 
 ## Start locally
 
@@ -22,18 +22,20 @@ Drag to rotate, switch to Move to pan, and pinch or scroll to zoom. Select a par
 | Projectile motion | Launch a mango or a heavier durian. Set speed, elevation, height, gravity and heading. Scrub to compare displacement with velocity. | Uniform gravity and level ground without drag. In 3D the light shines straight down, so each shadow marks a horizontal position. The grass is decoration. A separate 2D graph carries over the fruit and launch settings and shows live velocity components. |
 | Molecular geometry | Compare water, ammonia, methane and carbon dioxide. Toggle bonds and central lone pairs. | VSEPR, electron-pair geometry, approximate angles and symmetry-based polarity. Spacing changes the illustration. No molecular dynamics. |
 | Ionic crystals | Slice a NaCl crop and identify an octahedral coordination shell. | Three layers of an extended ideal crystal. Boundary ions lack some neighbors. |
+| Quantum states | Fill the s, p and d clouds with 1 to 36 electrons, from hydrogen to krypton. Pull the clouds apart, bring them together as one atom, slice them, or build them dot by dot. | Hydrogen states scaled with Slater’s rules, so sizes in larger atoms are rough. Each dot is one simulated measurement. Lowest states of single neutral atoms. The nucleus is drawn far too large. |
 | Plant cell | Separate the outer wall from the plasma membrane, toggle membranes and isolate ten groups. | Schematic photosynthetic cell. Locations, counts and dimensions are illustrative. |
 | DNA double helix | Change fragment length, trace antiparallel 5′/3′ ends and inspect complementary pairs. | Idealized right-handed B-DNA with 10.5 pairs per turn. Chemical groups are represented symbolically. |
 
 Each lab includes a challenge, an explanation, model limits, primary reading and practice. Best completed quiz scores are stored only in this browser tab’s `sessionStorage` so they stay shared between the library cards and the 2D projectile graph, and clear when the tab closes. No student data is sent anywhere.
 
-All six labs use depth-tested WebGL2 when available: the orbit lab uses `orbit.js` with about 1.1 MB of NASA map data loaded on first open, and the other five labs share `scene-gl.js` with a 2D label overlay. The same renderer draws the cards of those five labs. The orbit card is a picture of its lab. The fallback view uses Canvas.
+Every lab uses depth-tested WebGL2 when available: the orbit lab uses `orbit.js` with about 1.1 MB of NASA map data loaded on first open, and the others share `scene-gl.js` with a 2D label overlay. The same renderer draws the cards of the labs that share it. The orbit card is a picture of its lab. The fallback view uses Canvas.
 
 ## Scientific references
 
 - Projectile motion follows [OpenStax University Physics §4.3](https://openstax.org/books/university-physics-volume-1/pages/4-3-projectile-motion). The component presentation draws on [OpenStax College Physics §3.4](https://openstax.org/books/college-physics/pages/3-4-projectile-motion) and [Idema, Mechanics and Relativity §6.1](https://phys.libretexts.org/Bookshelves/University_Physics/Mechanics_and_Relativity_%28Idema%29/06%3A_General_Planar_Motion/6.01%3A_Projectile_Motion).
 - Circular orbits use [OpenStax University Physics §13.4](https://openstax.org/books/university-physics-volume-1/pages/13-4-satellite-orbits-and-energy), [JPL mean radius](https://ssd.jpl.nasa.gov/planets/phys_par.html) and [JPL gravitational parameter](https://ssd.jpl.nasa.gov/astro_par.html). The simulation uses km and seconds internally, converting acceleration to m/s² for display.
 - Molecular structure and ionic crystals use [OpenStax Chemistry §7.6](https://openstax.org/books/chemistry-2e/pages/7-6-molecular-structure-and-polarity) and [§10.6](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids).
+- Quantum states use [OpenStax Chemistry §6.3](https://openstax.org/books/chemistry-2e/pages/6-3-development-of-quantum-theory) and [§6.4](https://openstax.org/books/chemistry-2e/pages/6-4-electronic-structure-of-atoms-electron-configurations), the ground states in [NIST’s table](https://www.nist.gov/pml/data/ion_energy) and [Slater’s rules](https://chem.libretexts.org/Courses/Ursinus_College/CHEM322%3A_Inorganic_Chemistry/01%3A_Atomic_Structure/1.03%3A_Multi-Electron_Atoms/1.3.04%3A_Slater%27s_Rules). The sodium flame follows [LibreTexts](https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Supplemental_Modules_and_Websites_%28Inorganic_Chemistry%29/Descriptive_Chemistry/Elements_Organized_by_Block/1_s-Block_Elements/Group__1%3A_The_Alkali_Metals/2Reactions_of_the_Group_1_Elements/Flame_Tests), and nickel mining in the Philippines follows [NAST PHL Bulletin No. 12](https://nast.dost.gov.ph/images/pdf%20files/Publications/Bulletins/NAST%20Bulletin%20No.%2012%20Impacts%20of%20Laterite%20Mining%20of%20Nickel%20and%20Iron%20Ores%20on%20Watersheds.pdf).
 - Cell compartments and energy conversion use [OpenStax Biology §4.3](https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells) and [§8.1](https://openstax.org/books/biology-2e/pages/8-1-overview-of-photosynthesis). DNA uses [OpenStax §14.2](https://openstax.org/books/biology-2e/pages/14-2-dna-structure-and-sequencing), [RCSB PDB-101](https://pdb101.rcsb.org/sci-art/geis-archive/gallery/geis-0394-b-dna) and [NCBI Bookshelf](https://www.ncbi.nlm.nih.gov/books/NBK6545/).
 
 ## Image credits

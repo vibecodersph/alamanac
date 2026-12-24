@@ -108,6 +108,7 @@ function renderModel(canvas, shapes, camera, selected, solo, preview = false) {
       ctx.restore();
       const size = !preview && item.label && labelSize(rx,item.label);
       if (size) {
+        ctx.globalAlpha = selected && !active ? .84 : 1; // a clear shape can carry a readable name
         ctx.fillStyle = "#142534";
         ctx.strokeStyle="#ffffffd8";ctx.lineWidth=2.6;
         ctx.font = "600 "+size+"px system-ui";
@@ -169,7 +170,8 @@ function renderLabels(canvas, shapes, camera, selected, solo) {
       rx = k*Math.sqrt((xx+yy+delta)/2);
       ry = k*Math.sqrt(Math.max(0,(xx+yy-delta)/2));
     }
-    if ((item.alpha ?? 1) >= .99) blockers.push({cx:p[0],cy:p[1],r:Math.min(rx,ry),z:p[2],item});
+    // Anything under 4 pixels, such as a dot in an electron cloud, is too small to hide a letter.
+    if ((item.alpha ?? 1) >= .99 && rx > 4) blockers.push({cx:p[0],cy:p[1],r:Math.min(rx,ry),z:p[2],item});
     const size = item.label && labelSize(rx,item.label);
     if (size) labels.push({item,p,size});
   }
