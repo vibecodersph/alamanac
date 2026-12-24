@@ -5,7 +5,8 @@ const catalog = [
   ["cell","Biology","Plant cell","Open a cell and inspect its organelles and membranes.","photosynthesis chloroplast mitochondria nucleus vacuole"],
   ["projectile","Physics","Projectile motion","Launch a mango and resolve its motion into components.","mango durian trajectory velocity acceleration kinematics vectors"],
   ["crystal","Chemistry","Ionic crystals","Slice a sodium chloride lattice to find nearest neighbors.","NaCl salt coordination ions"],
-  ["dna","Biology","DNA double helix","Trace two strands and inspect complementary base pairs.","genetics nucleotide hydrogen bonds"]
+  ["dna","Biology","DNA double helix","Trace two strands and inspect complementary base pairs.","genetics nucleotide hydrogen bonds"],
+  ["quantum","Chemistry","Quantum states","Fill s, p and d clouds with electrons to build an atom.","orbitals subshell shell quantum numbers electron configuration atom hydrogen spin pauli hund aufbau"]
 ];
 const subjects = {"All subjects":"grid",Physics:"atom",Chemistry:"flask",Biology:"leaf"};
 const labs = new Map(), files = new Map();
@@ -76,10 +77,11 @@ const previews = new IntersectionObserver(entries=>{
     loadLab(id).then(lab=>{
       const s=defaults(lab);
       if(id==="molecules"){s.molecule="methane";s.pairs=false;}
+      if(id==="quantum")s.electrons=10;
       const {shapes}=lab.build(s,id==="projectile"?.62:0);
       const [yaw,pitch,zoom,offset=0]={
         molecules:[.6,-.26,1.65],cell:[.52,.36,1.37],
-        projectile:[-.29,.39,1.59,.035],crystal:[.65,.44,1.32],dna:[.58,.07,1.32]
+        projectile:[-.29,.39,1.59,.035],crystal:[.65,.44,1.32],dna:[.58,.07,1.32],quantum:[-.2,.1,1.75,.42]
       }[id]||lab.view;
       const draw=()=>{
         if(target.clientWidth) drawCard(target,lab,shapes,{yaw,pitch,zoom:zoom||1,dx:0,dy:offset*target.clientHeight});
@@ -334,7 +336,7 @@ function rebuild(keepTime=false){
   $("parts").innerHTML=Object.entries(scene.parts).map(([key,part])=>
     `<button data-part="${key}"><i style="background:${part.color}"></i><span>${part.name}</span></button>`).join("");
   if(!selected && current==="dna")selected="pair"+values.inspect;
-  if(!scene.parts[selected]) {selected=Object.keys(scene.parts)[0];solo=false;}
+  if(!scene.parts[selected]) {selected=scene.start || Object.keys(scene.parts)[0];solo=false;}
   choose(selected);
 }
 function syncControls(){
@@ -376,7 +378,7 @@ function setup(){
       syncControls();
       if(c.key==="inspect") selected="pair"+values.inspect;
       else if(c.key==="length" && selected?.startsWith("pair") && Number(selected.slice(4))>values.length) selected="pair"+values.inspect;
-      if(c.key==="molecule") {selected=null;solo=false;}
+      if(c.key==="molecule" || c.key==="electrons") {selected=null;solo=false;}
       const keepTime=Boolean(lab.loop || c.type==="checkbox" || c.keepTime);
       rebuild(keepTime);
     };

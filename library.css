@@ -31,6 +31,7 @@ header .nav {gap:30px}
 .projectile.art,.projectile .viewport {background:linear-gradient(#c4e4fb,#eaf6fb 60%,#d6e6de)}
 .crystal.art,.crystal .viewport {background:radial-gradient(ellipse at 35% 38%,#edfaff,#c0deed)}
 .dna.art,.dna .viewport {background:radial-gradient(ellipse at 45% 40%,#fff2ee,#f2cec8)}
+.quantum.art,.quantum .viewport {background:radial-gradient(ellipse at 42% 32%,#ffffff,#dfe5f4)}
 .art:not(.orbit):after {position:absolute;content:"";width:59%;bottom:6%;left:20%;height:12%;background:radial-gradient(ellipse,#24304728,transparent 70%);z-index:-1;filter:blur(5px)}
 .badge {position:absolute;top:14px;left:15px;gap:5px;line-height:1;font-weight:650;font-size:12px;padding:6px 9px;background:#ffffffd9;color:#263744;border-radius:8px}
 .scoreBadge {position:absolute;top:14px;right:15px;line-height:1;font-weight:650;font-size:12px;padding:6px 9px;background:#ffffffeb;color:#147452;border-radius:8px;box-shadow:0 1px 3px #162e3d18}
@@ -137,7 +138,7 @@ header .nav {gap:30px}
   #stats strong {font-size:13px}
 }
 #parts {position:relative}
-#live {white-space:pre-line}
+#live, #theory {white-space:pre-line}
 #partTag {position:absolute;top:18px;left:18px;max-width:calc(100% - 218px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#ffffffec;padding:8px 12px;border-radius:9px;font-size:13px;font-weight:600;pointer-events:none;box-shadow:0 2px 5px #1c384915}
 @media(max-width:650px) {#partTag {top:10px;left:10px;max-width:calc(100% - 196px);font-size:12px;padding:7px 9px}}
 

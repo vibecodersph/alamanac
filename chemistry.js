@@ -116,4 +116,134 @@
       return {shapes, parts, live, stats: [['Bulk coordination', '6 : 6'], ['Visible ions', `${count}`], ['Visible neighbors', `${visibleShell} / 6`]]};
     }
   });
+
+  // Quantum states. x points to the front left, y to the front right and z up, turned so that all three look equally long.
+  const axes = [[-.6, -6.4 / 17, 12 / 17], [.8, -4.8 / 17, 9 / 17], [0, 15 / 17, 8 / 17]];
+  // Each shape letter lists its directions: name, angular part of the wave (largest value 1), slice plane, description.
+  const letters = 'spd', forms = [
+    [['', () => 1, [1, 2], 'a round cloud, the same in every direction.']],
+    ['x', 'y', 'z'].map((name, i) => [name, (...d) => d[i], [i % 2, 2], `two lobes along the ${name} axis, with the nucleus between them.`]),
+    [['xy', (x, y) => 2 * x * y, [0, 1], 'four lobes between the x and y axes.'],
+      ['xz', (x, y, z) => 2 * x * z, [0, 2], 'four lobes between the x and z axes.'],
+      ['yz', (x, y, z) => 2 * y * z, [1, 2], 'four lobes between the y and z axes.'],
+      ['x²−y²', (x, y) => x * x - y * y, [0, 1], 'four lobes along the x and y axes.'],
+      ['z²', (x, y, z) => (3 * z * z - 1) / 2, [1, 2], 'two lobes along the z axis and a ring around the middle.']]
+  ];
+  // In filling order: shell n, shape ℓ, the period that fills it, and its row on the map.
+  const subshells = [[1, 0, 1, 0], [2, 0, 2, 1], [2, 1, 2, 1], [3, 0, 3, 2], [3, 1, 3, 2], [4, 0, 4, 4], [3, 2, 4, 3], [4, 1, 4, 4]];
+  const elements = 'Hydrogen H,Helium He,Lithium Li,Beryllium Be,Boron B,Carbon C,Nitrogen N,Oxygen O,Fluorine F,Neon Ne,Sodium Na,Magnesium Mg,Aluminum Al,Silicon Si,Phosphorus P,Sulfur S,Chlorine Cl,Argon Ar,Potassium K,Calcium Ca,Scandium Sc,Titanium Ti,Vanadium V,Chromium Cr,Manganese Mn,Iron Fe,Cobalt Co,Nickel Ni,Copper Cu,Zinc Zn,Gallium Ga,Germanium Ge,Arsenic As,Selenium Se,Bromine Br,Krypton Kr'.split(',').map(e => e.split(' '));
+  const exceptions = [24, 29]; // chromium and copper have one electron in 4s and one more in 3d
+  const SNAPSHOTS = 200, clouds = {};
+  function fillStates(electrons) {
+    let left = electrons;
+    const held = subshells.map(([, l]) => { const k = Math.min(left, 4 * l + 2); left -= k; return k; });
+    if (exceptions.includes(electrons)) { held[5]--; held[6]++; }
+    return held;
+  }
+  // Slater's rules: the nuclear charge that other electrons leave uncovered.
+  function pull(electrons, held, n, l) {
+    const own = n === 1 ? .3 : .35;
+    return electrons + own - subshells.reduce((hidden, [n2, l2], i) => {
+      const inner = n2 < n || n2 === n && l2 < 2;
+      return hidden + held[i] * (n2 === n && (l2 === 2) === (l === 2) ? own : !inner ? 0 : l === 2 || n2 < n - 1 ? 1 : .85);
+    }, 0);
+  }
+  // Hydrogen's radial wave at r Bohr radii.
+  function radial(n, l, r) {
+    const x = 2 * r / n, a = 2 * l + 1;
+    let before = 0, now = 1;
+    for (let k = 0; k < n - l - 1; k++) [before, now] = [now, ((2 * k + 1 + a - x) * now - (k + a) * before) / (k + 1)];
+    return x ** l * Math.exp(-x / 2) * now;
+  }
+  // Dots drawn at random from |ψ|², out to the radius that holds 90% of it. Positions are in units of that radius.
+  function cloud(n, l, m, flat = false) {
+    const key = [n, l, m, flat].join();
+    if (clouds[key]) return clouds[key];
+    const [, angular, plane] = forms[l][m], step = n * (n + 1) / 400, dots = [];
+    const share = power => {
+      let sum = 0;
+      return Array.from({length: 2000}, (_, i) => sum += radial(n, l, i * step) ** 2 * (i * step) ** power);
+    };
+    const volume = share(2), edge = volume.findIndex(v => v > .9 * volume[1999]), table = flat ? share(1) : volume;
+    let seed = 1000 * n + 100 * l + m + 1;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    while (dots.length < 2 * SNAPSHOTS) {
+      const d = [0, 0, 0], turn = 2 * Math.PI * random(), up = 2 * random() - 1, out = Math.sqrt(1 - up * up);
+      if (flat) { d[plane[0]] = Math.cos(turn); d[plane[1]] = Math.sin(turn); }
+      else { d[0] = out * Math.cos(turn); d[1] = out * Math.sin(turn); d[2] = up; }
+      const value = angular(...d);
+      if (value * value < random()) continue;
+      const target = (dots.length + .5) * .618034 % 1 * table[edge], at = table.findIndex(v => v >= target);
+      dots.push({p: [0, 1, 2].map(i => (d[0] * axes[0][i] + d[1] * axes[1][i] + d[2] * axes[2][i]) * at / edge),
+        dark: value * radial(n, l, at * step) * radial(n, l, edge * step) > 0}); // either sign may be dark, so the outer part always is
+    }
+    return clouds[key] = {dots, reach: edge * step};
+  }
+  registerLab('quantum', {
+    intro: 'Where are the electrons in an atom? Add them one at a time and see which s, p or d cloud each one joins. The red dot in every cloud is the same nucleus. Pull the clouds apart to compare their shapes, or bring them together as one atom.',
+    challenge: 'Add electrons one at a time from 1 to 10. Which one is the first to enter a p cloud, and which is the first to share a p cloud? Slide Snapshots down to 1 and back up to see a cloud build. Then try nickel and find its two unpaired electrons.',
+    theory: 'State: an electron in an atom has no path. It is in a state, like a seat on a bus, and each state holds one electron (Pauli).\nCloud: the cloud of a state shows where its electron is likely to be found. Textbooks call it an orbital.\nName: in 2p, the 2 is the shell and the p is the shape. Higher shells are larger. An s cloud is round, a p cloud has two lobes and most d clouds have four.\nSpin: each cloud has two states, spin up ↑ and spin down ↓, like a pair of seats. A shell has one s cloud, plus three p clouds from shell 2 and five d clouds from shell 3. So s holds 2 electrons, p holds 6 and d holds 10.\nFilling: electrons take the lowest states first (aufbau). Among the p clouds, or the d clouds, each gets one electron before any two share, just as passengers take an empty pair of seats first (Hund).\nLight: electrons can change state. In a flame, sodium’s outer electron rises from 3s to 3p. When it falls back, it gives off yellow-orange light near 589 nm. Salty sabaw boiling over on a gas stove can show it.',
+    assumptions: 'Each cloud is an exact hydrogen state, shrunk with Slater’s rules to allow for the other electrons, so sizes in larger atoms are rough. Each dot is one simulated measurement of one electron, each time in a fresh atom of the same kind. Dots stop at the radius that holds 90% of the cloud. Dark and light dots show the two signs of the electron wave, not charge. Grey clouds are empty states, and higher empty states are not drawn. A slice goes through the nucleus and along the lobes. Apart, all clouds are drawn equally large, and their rows are not an energy scale. Together, they share one scale. The nucleus is drawn far too large. The arrows are labels, not directions in space. The x, y and z shapes are the real-valued set used in chemistry, and a free atom has no fixed direction. Fillings are the lowest states of single neutral atoms. Nickel in ore is in compounds, so its electrons are arranged differently.',
+    sources: [
+      ['OpenStax · Quantum numbers and orbitals', 'https://openstax.org/books/chemistry-2e/pages/6-3-development-of-quantum-theory'],
+      ['OpenStax · Electron configurations', 'https://openstax.org/books/chemistry-2e/pages/6-4-electronic-structure-of-atoms-electron-configurations'],
+      ['NIST · Ground states of neutral atoms', 'https://www.nist.gov/pml/data/ion_energy'],
+      ['LibreTexts · Slater’s rules', 'https://chem.libretexts.org/Courses/Ursinus_College/CHEM322%3A_Inorganic_Chemistry/01%3A_Atomic_Structure/1.03%3A_Multi-Electron_Atoms/1.3.04%3A_Slater%27s_Rules'],
+      ['LibreTexts · Flame tests', 'https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Supplemental_Modules_and_Websites_(Inorganic_Chemistry)/Descriptive_Chemistry/Elements_Organized_by_Block/1_s-Block_Elements/Group__1%3A_The_Alkali_Metals/2Reactions_of_the_Group_1_Elements/Flame_Tests'],
+      ['NAST PHL · Nickel mining in the Philippines', 'https://nast.dost.gov.ph/images/pdf%20files/Publications/Bulletins/NAST%20Bulletin%20No.%2012%20Impacts%20of%20Laterite%20Mining%20of%20Nickel%20and%20Iron%20Ores%20on%20Watersheds.pdf']
+    ],
+    questions: [
+      {prompt: 'What does the cloud of a 2p state show?', options: ['Where its electron is likely to be found', 'The path of its electron around the nucleus', 'Hundreds of small electrons'], answer: 0, why: 'Each dot is one possible measurement of a single electron. Quantum theory gives the chance of finding it at each place, not a path.'},
+      {prompt: 'What do the 3 and the s in 3s mean?', options: ['3 electrons that spin', 'Shell 3 and a round cloud', '3 lobes in shell s'], answer: 1, why: 'The number is the shell and the letter is the shape. A small raised number, as in 3s¹, counts the electrons.'},
+      {prompt: 'How many electrons fill all three 2p clouds?', options: ['Two', 'Three', 'Six'], answer: 2, why: 'Each cloud has two states, spin up and spin down. Three clouds with two states each hold six electrons.'},
+      {prompt: 'Carbon has two 2p electrons. Where are they in its lowest state?', options: ['Together in one 2p cloud', 'In two different 2p clouds, with the same spin', 'One in 2p and one in 3s'], answer: 1, why: 'Clouds of equal energy get one electron each before any two share. This is Hund’s rule.'}
+    ],
+    example: {label: 'Try nickel, a metal mined in the Philippines', values: {electrons: 28}},
+    controls: [
+      {key: 'electrons', label: 'Electrons in the atom', type: 'range', min: 1, max: 36, step: 1, value: 6, unit: ''},
+      {key: 'apart', label: 'Pull the clouds apart', type: 'range', min: 0, max: 100, step: 5, value: 100, unit: '%'},
+      {key: 'snapshots', label: 'Snapshots · dots per electron', type: 'range', min: 1, max: SNAPSHOTS, step: 1, value: SNAPSHOTS, unit: ''},
+      {key: 'slice', label: 'Slice each cloud', type: 'checkbox', value: false}
+    ],
+    view: [-.16, .1],
+    build(s) {
+      const shapes = [], parts = {}, electrons = Number(s.electrons), snapshots = Number(s.snapshots), apart = Number(s.apart) / 100;
+      const held = fillStates(electrons), before = fillStates(electrons - 1), newest = held.findIndex((k, i) => k > before[i]);
+      const period = Math.max(...subshells.map((row, i) => held[i] && row[2])), rows = [1, 2, 3, 5][period - 1], columns = [1, 4, 4, 5][period - 1];
+      const [dx, dy, size, ball] = [[0, 0, 1.6, .2], [1.46, 2.1, .7, .15], [1.42, 1.5, .52, .13], [1.12, .93, .35, .095]][period - 1];
+      const reach = ([n, l]) => cloud(n, l, 0).reach / pull(electrons, held, n, l);
+      const widest = Math.max(...subshells.map((row, i) => held[i] && reach(row)));
+      const written = subshells.map(([n, l], i) => n + letters[l] + [...String(held[i])].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join(''));
+      let start, places = 0, unpaired = 0;
+      subshells.forEach((row, i) => {
+        const [n, l, fills, level] = row, count = 2 * l + 1;
+        if (fills > period) return;
+        const tones = [['#ef8f22', '#ffc878'], ['#2a6cea', '#8cbcff'], ['#a03ad0', '#dc9df5']][l];
+        const radius = apart * size + (1 - apart) * 2.1 * reach(row) / widest;
+        const gaps = n - l - 1, inside = gaps ? ` It has ${gaps} round gap${gaps > 1 ? 's' : ''} (node${gaps > 1 ? 's' : ''}) inside, where the electron is never found.` : '';
+        forms[l].forEach(([direction, , , shape], m) => {
+          const taken = Math.floor((held[i] - 1 - m) / count) + 1; // one electron in each direction before any two share
+          places += 2;
+          unpaired += taken % 2;
+          if (!taken && apart < .5) return;
+          const part = n + letters[l] + direction, column = l ? columns - (l === 1 ? 3 : 5) + m : 0;
+          const at = [(column - (columns - 1) / 2) * dx * apart, ((level - (rows - 1) / 2) * dy + 2 * (ball - .2)) * apart, 0];
+          if (i === newest && m === (held[i] - 1) % count) start = part;
+          parts[part] = {name: `${n}${letters[l]}${direction && ' ' + direction} ${['· empty', '↑', '↑↓'][taken]}`, color: taken ? tones[0] : '#c5ccd8',
+            description: `Shell ${n}, shape ${letters[l]}: ${shape}${inside} ${['Both of its states are empty. Grey dots show where an electron would be.', 'One of its two states is taken: spin up ↑.', 'Both of its states are taken: spin up ↑ and spin down ↓.'][taken]}`};
+          const r = (.01 + .014 * radius) * (taken ? 1 + 2 / Math.sqrt(snapshots) : 1);
+          for (const dot of cloud(n, l, m, s.slice).dots.slice(0, taken * snapshots || SNAPSHOTS))
+            shapes.push({type: 'sphere', p: dot.p.map((v, j) => at[j] + v * radius), r, color: taken ? tones[dot.dark ? 0 : 1] : '#bcc5d3', part, outline: false});
+          shapes.push({type: 'sphere', p: at, r: .045, color: '#d5402b', part});
+          if (apart < .8) return;
+          const y = at[1] - radius - ball * 1.2;
+          shapes.push({type: 'ellipsoid', p: [at[0] - ball * 1.9, y, 0], radii: [ball * 1.5, ball, .01], color: '#ffffff', alpha: 0, label: n + letters[l], part, outline: false});
+          for (const j of [0, 1]) shapes.push({type: 'sphere', p: [at[0] + ball * (.7 + 2.2 * j), y, 0], r: ball, color: j < taken ? tones[0] : '#dfe4ec', alpha: j < taken ? 1 : .4, label: j < taken ? '↑↓'[j] : undefined, part});
+        });
+      });
+      const [name, symbol] = elements[electrons - 1], [n, l] = subshells[newest], plural = k => k > 1 ? 's' : '';
+      const live = `${name}: ${written.filter((_, i) => held[i]).join(' ')}\n${!apart ? 'All clouds share one nucleus. This is the whole atom.' : `Read ${written[newest]} as shell ${n}, shape ${letters[l]}, ${held[newest]} electron${plural(held[newest])}.${exceptions.includes(electrons) ? ' An exception to the filling order: 4s keeps only one.' : ''}`}`;
+      return {shapes, parts, start, live, stats: [['Element', `${name} (${symbol}, ${electrons} proton${plural(electrons)})`], ['States filled', `${electrons} of ${places} (shown)`], ['Unpaired electrons', `${unpaired}`]]};
+    }
+  });
 })();

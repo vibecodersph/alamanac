@@ -8,7 +8,7 @@ const labs = {}, context = vm.createContext({ registerLab: (id, lab) => {
 }, console: { assert: (ok, message) => assert(ok, message) } });
 for (const file of ['physics.js', 'chemistry.js', 'biology.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), context, { filename: file });
-assert.equal(Object.keys(labs).length, 6);
+assert.equal(Object.keys(labs).length, 7);
 const near = (actual, expected, tolerance = 1e-9) => assert(Math.abs(actual - expected) <= tolerance * Math.max(1, Math.abs(expected)), `${actual} ≠ ${expected}`);
 const defaults = lab => Object.fromEntries(lab.controls.map(c => [c.key, c.value]));
 let builds = 0, questions = 0, trajectories = 0;
@@ -164,6 +164,90 @@ for (const [molecule, expected, eGeom, polarity] of [
     const lp = mScene.shapes.filter(s => s.part === 'pairs');
     for (const s of lp) assert(Math.abs(s.p[2]) > 0.5, 'Water lone pairs should sit out of the H-O-H plane');
   }
+}
+// Quantum states: the ground states in NIST's table for hydrogen to krypton, copied as a list and not worked out.
+{
+  const core = { He: '1s2', Ne: '1s2 2s2 2p6', Ar: '1s2 2s2 2p6 3s2 3p6' };
+  const nist = ('1s1,1s2,He 2s1,He 2s2,He 2s2 2p1,He 2s2 2p2,He 2s2 2p3,He 2s2 2p4,He 2s2 2p5,He 2s2 2p6,' +
+    'Ne 3s1,Ne 3s2,Ne 3s2 3p1,Ne 3s2 3p2,Ne 3s2 3p3,Ne 3s2 3p4,Ne 3s2 3p5,Ne 3s2 3p6,Ar 4s1,Ar 4s2,Ar 3d1 4s2,Ar 3d2 4s2,' +
+    'Ar 3d3 4s2,Ar 3d5 4s1,Ar 3d5 4s2,Ar 3d6 4s2,Ar 3d7 4s2,Ar 3d8 4s2,Ar 3d10 4s1,Ar 3d10 4s2,Ar 3d10 4s2 4p1,' +
+    'Ar 3d10 4s2 4p2,Ar 3d10 4s2 4p3,Ar 3d10 4s2 4p4,Ar 3d10 4s2 4p5,Ar 3d10 4s2 4p6').split(',');
+  const alone = [1,0, 1,0,1,2,3,2,1,0, 1,0,1,2,3,2,1,0, 1,0,1,2,3,6,5,4,3,2,1,0,1,2,3,2,1,0];
+  assert.equal(nist.length, 36); assert.equal(alone.length, 36);
+  const sorted = text => text.split(' ').sort().join(' ');
+  const dots = (scene, part) => {
+    const mine = scene.shapes.filter(s => s.part === part && s.type === 'sphere'), nucleus = mine.find(s => s.color === '#d5402b').p;
+    return mine.filter(s => s.outline === false).map(s => ({ d: s.p.map((v, i) => v - nucleus[i]), at: nucleus, color: s.color }));
+  };
+  nist.forEach((text, i) => {
+    const scene = build('quantum', { electrons: i + 1, snapshots: 1 }), marks = scene.shapes.filter(s => '↑↓'.includes(s.label || '?'));
+    const live = scene.live.split('\n')[0].split(': ')[1].replace(/[⁰¹²³⁴-⁹]/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c));
+    assert.equal(sorted(live), sorted(text.replace(/^[A-Z]\w/, gas => core[gas])), `Z = ${i + 1}`);
+    assert.equal(marks.length, i + 1, 'One arrow per electron');
+    assert.equal(marks.filter(s => s.label === '↓').length, (i + 1 - alone[i]) / 2, 'A pair has one spin up and one spin down');
+    assert.equal(scene.stats[2][1], `${alone[i]}`); assert(scene.parts[scene.start], 'The newest electron has a cloud');
+    const filled = Object.keys(scene.parts).filter(part => marks.some(s => s.part === part));
+    assert.equal(filled.reduce((sum, part) => sum + dots(scene, part).length, 0), i + 1, 'One snapshot is one dot per electron');
+  });
+  assert.equal([5, 6, 7, 8, 24, 25].map(electrons => build('quantum', { electrons }).start).join(), '2px,2py,2pz,2px,3dz²,4s');
+  assert.equal(dots(build('quantum'), '2pz').length, 200, 'An empty cloud still shows its shape');
+  for (const electrons of [10, 18, 36]) {
+    const scene = build('quantum', { electrons }), clouds = Object.keys(scene.parts).map(part => dots(scene, part)).map(all => ({ at: all[0].at, r: Math.max(...all.map(s => Math.hypot(...s.d))) }));
+    clouds.forEach((a, i) => clouds.slice(i + 1).forEach(b => assert(Math.hypot(...a.at.map((v, j) => v - b.at[j])) > a.r + b.r, `Two clouds overlap on the map of ${electrons} electrons`)));
+  }
+
+  // A slice is flat, so its normal is an exact axis: x from p y (the y–z plane), y from p x, z from d xy.
+  const krypton = build('quantum', { electrons: 36 }), sliced = build('quantum', { electrons: 36, slice: true });
+  const length = v => Math.hypot(...v), dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+  const normal = part => {
+    const flat = dots(sliced, part).map(s => s.d), a = flat[0], b = flat.find(v => Math.abs(dot(v, a)) < .9 * length(v) * length(a));
+    const across = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], up = across.map(v => v / length(across));
+    assert(flat.every(v => Math.abs(dot(v, up)) < 1e-9), `${part}: the slice is not flat`);
+    return up;
+  };
+  const axes = ['2py', '2px', '3dxy'].map(normal);
+  for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) near(dot(axes[a], axes[b]), 0);
+  for (const [part, axis] of [['1s', 0], ['2pz', 1], ['3dxz', 1], ['3dyz', 0], ['3dx²−y²', 2], ['3dz²', 0]]) near(Math.abs(dot(normal(part), axes[axis])), 1);
+
+  // Every cloud against textbook waves. Radial part without its factor e^(−r/n), with r in Bohr radii,
+  // then the angular part and the mean squares of its direction along x, y and z.
+  const waves = {
+    '1s': r => 1, '2s': r => 2 - r, '2p': r => r, '3s': r => 27 - 18 * r + 2 * r * r, '3p': r => r * (6 - r), '3d': r => r * r,
+    '4s': r => 192 - 144 * r + 24 * r * r - r ** 3, '4p': r => r * (80 - 20 * r + r * r)
+  }, angles = {
+    s: [() => 1, 1 / 3, 1 / 3, 1 / 3], px: [u => u[0], 3 / 5, 1 / 5, 1 / 5], py: [u => u[1], 1 / 5, 3 / 5, 1 / 5], pz: [u => u[2], 1 / 5, 1 / 5, 3 / 5],
+    dxy: [u => u[0] * u[1], 3 / 7, 3 / 7, 1 / 7], dxz: [u => u[0] * u[2], 3 / 7, 1 / 7, 3 / 7], dyz: [u => u[1] * u[2], 1 / 7, 3 / 7, 3 / 7],
+    'dx²−y²': [u => u[0] ** 2 - u[1] ** 2, 3 / 7, 3 / 7, 1 / 7], 'dz²': [u => 3 * u[2] ** 2 - 1, 5 / 21, 5 / 21, 11 / 21]
+  }, edges = {};
+  assert.equal(Object.keys(krypton.parts).length, 18);
+  for (const part of Object.keys(krypton.parts)) {
+    const n = Number(part[0]), wave = waves[part.slice(0, 2)], [angle, ...squares] = angles[part.slice(1)], step = n * n / 500;
+    const held = power => { const sum = [0]; for (let r = step / 2; r < 14 * n * n; r += step) sum.push(sum.at(-1) + r ** power * (wave(r) * Math.exp(-r / n)) ** 2); return sum; };
+    const share = held(2), last = share.findIndex(v => v > .9 * share.at(-1)), edge = edges[part.slice(0, 2)] = last * step;
+    const cloud = dots(krypton, part), size = Math.max(...cloud.map(s => length(s.d)));
+    assert.equal(cloud.length, 400);
+    const seen = cloud.map(({ d, color }) => ({ r: length(d) / size * edge, u: axes.map(axis => dot(d, axis) / length(d)), dark: ['#ef8f22', '#2a6cea', '#a03ad0'].includes(color) }));
+    // Around the nucleus, room grows as r² in space and as r in a slice.
+    for (const [scene, sum] of [[krypton, share], [sliced, held(1)]]) dots(scene, part).map(s => sum[Math.round(length(s.d) / size * last)] / sum[last]).sort((a, b) => a - b).forEach((v, i) =>
+      assert(Math.abs(v - (i + .5) / 400) < .012, `${part}: ${v.toFixed(3)} of the dots lie inside dot ${i}`));
+    squares.forEach((expected, i) => near(seen.reduce((sum, { u }) => sum + u[i] ** 2, 0) / 400, expected, .05));
+    // Dark and light follow the sign of the wave. Skip dots within 2% of a round gap, where rounding decides.
+    const clear = seen.filter(({ r }) => wave(.98 * r) * wave(1.02 * r) > 0);
+    const signs = new Set(clear.map(({ r, u, dark }) => (dark ? 1 : -1) * Math.sign(wave(r) * angle(u))));
+    assert(clear.length > 350 && signs.size === 1, `${part}: dark and light do not follow the wave`);
+    assert(part[1] !== 's' || signs.has(Math.sign(wave(edge))), `${part}: the outer part of a round cloud must be dark`);
+    assert(part[1] !== 'd' || krypton.parts[part].description.includes(angle([1, 0, 0]) ? 'along' : 'between'), `${part}: wrong place for the lobes`);
+    const gaps = Array.from({ length: 2000 }, (_, i) => (i + .5) / 2000 * edge).filter((r, i, all) => i && wave(r) * wave(all[i - 1]) < 0).length;
+    assert(krypton.parts[part].description.includes(gaps ? `It has ${gaps} round gap` : `Shell ${n}`) && (gaps || !krypton.parts[part].description.includes('gap')), `${part}: wrong number of round gaps`);
+  }
+  near(edges['1s'], 2.661, .002); near(edges['2p'], 7.99, .002);
+
+  // Together, the clouds share one scale. The pulls are the published Slater values for iron.
+  const iron = build('quantum', { electrons: 26, apart: 0 }), size = part => Math.max(...dots(iron, part).map(s => length(s.d)));
+  for (const [part, pull] of Object.entries({ '1s': 25.7, '2s': 21.85, '2px': 21.85, '3s': 14.75, '3px': 14.75, '3dxy': 6.25 }))
+    near(size(part) / size('4s') / (edges[part.slice(0, 2)] / pull) * (edges['4s'] / 3.75), 1, .01);
+  assert(!iron.shapes.some(s => s.label), 'Labels would pile up on one atom');
+  assert.equal(Object.keys(iron.parts).length, 15, 'Empty clouds hide when the atom is whole');
 }
 for (const center of ['sodium', 'chloride']) for (const layers of [1, 2, 3]) {
   const scene = build('crystal', { center, layers, shell: true }), ions = scene.shapes.filter(s => s.type === 'sphere');
@@ -380,7 +464,7 @@ for (const length of [8, 14, 20]) for (const bonds of [false, true]) {
   assert.equal(pickAt(212, 100, false), undefined); assert.equal(pickAt(212, 100, true), 'path,0');
   assert.equal(pickAt(203, 300, false), 'satellite,3', 'Satellite taps report which component was hit');
 
-  // Shared WebGL2 renderer (scene-gl.js) for the other five labs, with a recording GPU stub.
+  // Shared WebGL2 renderer (scene-gl.js) for every lab but the orbit, with a recording GPU stub.
   {
     let sTarget = null, sDepthMask = true, sBlend = false, sIdAt = () => 0;
     const sUniforms = {}, sDraws = [], sSet = (name, ...value) => { sUniforms[name] = value.at(-1); };
@@ -423,7 +507,7 @@ for (const length of [8, 14, 20]) for (const bonds of [false, true]) {
 
     const sVisible = () => sDraws.filter(d => !d.target);
     const sLamp = () => sDraws.find(d => d.target && d.frame[0] === d.frame[1] && !d.frame[2] && !d.frame[3] && d.view.join() !== sVisible()[0].view.join());
-    // Draw all 5 non-orbit labs in normal and solo modes.
+    // Draw every lab but the orbit in normal and solo modes.
     for (const [id, opts] of [
       ['molecules', { molecule: 'water', pairs: true }],
       ['molecules', { molecule: 'co2', pairs: true }],
@@ -434,7 +518,9 @@ for (const length of [8, 14, 20]) for (const bonds of [false, true]) {
       ['projectile', { speed: 1, angle: 0, height: 30, g: 1 }], // the farthest any lab reaches
       ['cell', { shell: 'cut', explode: 0, detail: true }],
       ['cell', { shell: 'whole', explode: 100, detail: true }],
-      ['dna', { length: 14, bonds: true, inspect: 7 }]
+      ['dna', { length: 14, bonds: true, inspect: 7 }],
+      ['quantum', { electrons: 36 }],
+      ['quantum', { electrons: 36, apart: 0 }]
     ]) {
       const sc = build(id, opts, .35);
       const sel = Object.keys(sc.parts)[0];
@@ -442,6 +528,9 @@ for (const length of [8, 14, 20]) for (const bonds of [false, true]) {
         sDraws.length = 0;
         assert(sLayer.draw({ camera: { yaw: .4, pitch: .25, zoom: 1.1, dx: 0, dy: 0 }, shapes: sc.shapes, selected: sel, solo }));
         assert(sVisible().length > 0 && sDraws.every(d => !d.picking), `${id} solo=${solo}: invalid visible draw`);
+        assert(sDraws.reduce((sum, d) => sum + d.count * d.instances / 3, 0) < 3e6, `${id}: too many triangles in a frame for a phone`);
+        const solid = sc.shapes.filter(s => (!solo || s.part === sel) && ['sphere', 'ellipsoid'].includes(s.type) && (s.alpha ?? 1) >= .99).length;
+        assert(sVisible().filter(d => d.kind === 'inst' && !d.blend).reduce((sum, d) => sum + d.instances, 0) >= solid, `${id} solo=${solo}: a solid shape is not drawn`);
         const lamp = sLamp();
         assert(lamp, `${id} solo=${solo}: no shadow pass`);
         const reach = Math.max(...sc.shapes.flatMap(s => s.points ? s.points.map(p => Math.hypot(...p))
@@ -449,6 +538,11 @@ for (const length of [8, 14, 20]) for (const bonds of [false, true]) {
         assert(reach < 1 / lamp.frame[0], `${id}: a shape ${reach.toFixed(2)} from the center is outside the lamp and would lose its shadow`);
       }
     }
+
+    // With one snapshot the dots are large, so they are smooth. Of carbon's six, only the two in its small 1s cloud stay light.
+    sDraws.length = 0;
+    sLayer.draw({ camera: { yaw: 0, pitch: 0, zoom: 1, dx: 0, dy: 0 }, shapes: build('quantum', { apart: 0, snapshots: 1 }).shapes, selected: null, solo: false });
+    assert.equal(sVisible().filter(d => d.kind === 'inst').sort((a, b) => a.count - b.count)[0].instances, 2, 'Large dots need the smooth sphere');
 
     // Two-pass depth ordering on Plant Cell: opaque pass (depthMask=true, blend=false) precedes translucent (depthMask=false, blend=true).
     sDraws.length = 0;
@@ -464,14 +558,16 @@ for (const length of [8, 14, 20]) for (const bonds of [false, true]) {
 
     // The outline surrounds the selected fruit but skips its thorns, and is gone when nothing is selected or the part is alone.
     const durianSc = build('projectile', { fruit: 'durian', components: true }, .5);
-    const outlined = (selected, solo) => {
+    const outlined = (selected, solo, shapes = durianSc.shapes) => {
       sDraws.length = 0;
-      sLayer.draw({ camera: { yaw: .4, pitch: .25, zoom: 1.1, dx: 0, dy: 0 }, shapes: durianSc.shapes, selected, solo });
+      sLayer.draw({ camera: { yaw: .4, pitch: .25, zoom: 1.1, dx: 0, dy: 0 }, shapes, selected, solo });
       return sVisible().filter(d => d.grow > 0).reduce((sum, d) => sum + d.instances, 0);
     };
     const smooth = durianSc.shapes.filter(s => s.part === 'ball' && s.outline !== false).length;
     assert(outlined('ball', false) >= 2 * smooth && outlined('ball', false) < 50, 'The outline must skip the 90 thorns');
     assert.equal(outlined(null, false), 0); assert.equal(outlined('ball', true), 0);
+    const tiny = cellSc.shapes.filter(s => s.part === 'ribosomes').length;
+    assert(tiny && outlined('ribosomes', false, cellSc.shapes) >= 2 * tiny, 'Tiny parts keep their outline');
 
     // A catalog card gives its own size, because the shared surface is hidden there. The ground is drawn first
     // and hides nothing. Its light is straight overhead, so each shadow marks a horizontal position.
@@ -525,6 +621,18 @@ for (const length of [8, 14, 20]) for (const bonds of [false, true]) {
       { type: 'sphere', p: [1.5, 0, -1], r: 0.3, color: '#999', part: 'side', label: 'S' }
     ], { yaw: 0, pitch: 0, zoom: 1, dx: 0, dy: 0 }, null, false);
     assert.deepEqual(drawnTexts, ['S', 'F'], 'Occluded back label B must be skipped while F and S render');
+    drawnTexts.length = 0;
+    viewerCtx.renderLabels(labelCanvas, [
+      { type: 'sphere', p: [0, 0, 1], r: 0.02, color: '#333', part: 'dot' },
+      { type: 'ellipsoid', p: [0, 0, -1], radii: [.3, .2, .01], alpha: 0, color: '#fff', part: 'name', label: '2p' }
+    ], { yaw: 0, pitch: 0, zoom: 1, dx: 0, dy: 0 }, null, false);
+    assert.deepEqual(drawnTexts, ['2p'], 'A dot of an electron cloud must not hide a name, and a clear shape can carry one');
+    // The Canvas view shows the same name, although its shape is clear.
+    let ink = 0;
+    const plain = { ...labelCtx, fillText() { ink = this.globalAlpha; } };
+    viewerCtx.renderModel({ ...labelCanvas, getContext: () => plain }, [{ type: 'ellipsoid', p: [0, 0, 0], radii: [.3, .2, .01], alpha: 0, color: '#fff', part: 'name', label: '2p' }],
+      { yaw: 0, pitch: 0, zoom: 1, dx: 0, dy: 0 }, null, false);
+    assert.equal(ink, 1, 'The Canvas view must draw the name of a clear shape');
     // On a phone 320 px wide, the DNA lab opens with readable letters. Zoomed far out, it drops them.
     const phone = { ...labelCanvas, clientWidth: 288, clientHeight: 320 }, [yaw, pitch, zoom] = labs.dna.view;
     drawnTexts.length = 0;
@@ -559,6 +667,7 @@ for (const length of [8, 14, 20]) for (const bonds of [false, true]) {
   // These controls do not change the flight, so they must not restart it.
   assert.equal(labs.projectile.controls.filter(c => c.keepTime).map(c => c.key).join(), 'fruit,heading,components');
   assert(/\|\| c\.keepTime\)/.test(read('app.js')), 'app.js ignores keepTime');
+  assert(/selected=scene\.start \|\|/.test(read('app.js')) && /c\.key==="electrons"\) \{selected=null/.test(read('app.js')), 'app.js must select the newest electron when their number changes');
 }
 
 console.log(`PASS: ${Object.keys(labs).length} labs, ${questions} quiz questions, ${trajectories} projectile cases, ${builds} scene builds; numerical science, shared quiz, viewer picking and 3D controls verified.`);
