@@ -1,0 +1,22 @@
+# Offline checks for pull requests. They use only what GitHub's runner already has: no installs, secrets or deploys.
+name: Checks
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Syntax
+        run: |
+          node --version
+          for file in *.js *.cjs tools/*.cjs; do node --check "$file" || exit 1; done
+          python3 -m py_compile preview.py
+      - name: Science, quiz and viewer tests
+        run: node test.cjs
+      - name: Image tool tests with a fake network
+        run: node tools/generate-image.test.cjs

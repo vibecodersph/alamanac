@@ -34,7 +34,7 @@
 </svg>
 <header>
   <div class="wrap nav">
-    <div class="brand"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M3 30C12-1 24-1 35 30" fill="none" stroke="#fc6128" stroke-width="4.5" stroke-linecap="round"/><path d="M14 30Q21 12 27 30" fill="none" stroke="#fc6128" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="7" r="4" fill="#fc6128"/></svg>Alamanac</div>
+    <a class="brand" href="index.html#library"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M3 30C12-1 24-1 35 30" fill="none" stroke="#fc6128" stroke-width="4.5" stroke-linecap="round"/><path d="M14 30Q21 12 27 30" fill="none" stroke="#fc6128" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="7" r="4" fill="#fc6128"/></svg>Alamanac</a>
     <a class="back3d" href="index.html#projectile">← 3D lab</a>
     <button class="formulas" data-dialog="sheet"><svg class="icon"><use href="#book"/></svg>Formula sheet</button>
     <button class="help" aria-label="How to use Alamanac" title="How to use Alamanac" data-dialog="guide"><svg class="icon"><use href="#help"/></svg></button>
@@ -52,6 +52,7 @@
     <section class="card simulator" aria-label="Trajectory simulator">
       <div class="scene">
         <svg id="plot" role="img" aria-label="Projectile trajectory"></svg>
+        <img id="ball" src="mango.webp" width="46" height="46" alt="">
         <div class="tools">
           <button id="toggleGrid" aria-pressed="true" title="Toggle grid" aria-label="Show grid"><svg class="icon"><use href="#grid"/></svg></button>
           <button id="zoom" aria-label="Expand simulation" title="Expand simulation"><svg class="icon"><use href="#expand"/></svg></button>
@@ -67,6 +68,7 @@
           <svg class="icon"><use href="#down"/></svg>
         </label>
       </div>
+      <div id="liveVelocity" class="liveVelocity" aria-live="polite"></div>
     </section>
     <section class="card settings" aria-labelledby="settingsTitle">
       <div class="row">
@@ -110,7 +112,7 @@
   <button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
   <h2 id="guideTitle">Try a launch</h2>
   <p>Drag a slider or type a value. The dashed path and the three predictions update immediately. The axes rescale to fit, so compare distances using the numbers on the grid.</p>
-  <p>Press <b>Launch</b> to watch the flight. Pause or drag the time slider to examine a point. Rewind returns the ball to the start. Reset restores the original settings.</p>
+  <p>Press <b>Launch</b> to watch the flight. Pause or drag the time slider to examine a point. Rewind returns the fruit to the start. Reset restores the original settings. The photo of Mayon Volcano is a backdrop. It is not to scale.</p>
   <p><b>Try this</b> &nbsp; Set the starting height to zero. Compare 30° and 60° at the same speed. Which launch stays in the air longer? Where do they land?</p>
   <p>Open <b>Practice</b> to check your understanding. Its questions use their own starting values.</p>
 </dialog>

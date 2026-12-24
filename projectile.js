@@ -104,12 +104,9 @@ function draw() {
   }
   const tagX = Math.min(w - 60, Math.max(left + 54, mid));
   const barrelAngle = Math.atan2(sy * flight.vy, sx * flight.vx) * 180 / Math.PI;
-  plot.setAttribute("aria-label", `Flight path from ${flight.height} m to ground. Peak ${flight.peak.toFixed(2)} m, range ${flight.distance.toFixed(2)} m.`);
+  plot.setAttribute("aria-label", `${durian ? "Durian" : "Mango"} flight path from ${flight.height} m to ground. Peak ${flight.peak.toFixed(2)} m, range ${flight.distance.toFixed(2)} m.`);
   plot.innerHTML = `
     <defs>
-      <radialGradient id="ballColor" cx="32%" cy="24%" r="76%">
-        <stop stop-color="#ffad58"/><stop offset=".48" stop-color="#ff7029"/><stop offset="1" stop-color="#e34b0a"/>
-      </radialGradient>
       <pattern id="checks" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="white"/><path d="M0 0h5v5H0zM5 5h5v5H5z" fill="#253640"/></pattern>
     </defs>
     ${showGrid ? `<path d="${lines}" stroke="#41677e" stroke-opacity=".19" stroke-dasharray="4 4" fill="none"/>` : ""}
@@ -137,7 +134,6 @@ function draw() {
       <text text-anchor="middle" y="5" font-size="12" font-weight="600" fill="#263842">Peak · ${flight.peak.toFixed(1)} m</text>
     </g><circle cx="${mid}" cy="${top}" r="5.5" stroke="white" stroke-width="2" fill="#fc6323"/>` : ""}
     <path id="traveled" stroke="#f35b19" stroke-width="3.2" fill="none"/>
-    <circle id="ball" r="8.5" fill="url(#ballColor)" stroke="white" stroke-width="2" style="filter:drop-shadow(0 2px 2px #30393733)"/>
     <text id="instant" fill="#203748" font-weight="600" stroke="white" stroke-width="4" paint-order="stroke"></text>
     ${!flight.duration ? `<text x="${w/2}" y="${h/2}" text-anchor="middle" fill="#213646" stroke="white" stroke-width="5" paint-order="stroke">Raise the angle or height to launch.</text>` : ""}`;
   seek(time);
@@ -150,13 +146,15 @@ function seek(t) {
   $("elapsed").textContent = time.toFixed(2);
   timeline.setAttribute("aria-valuetext", time.toFixed(2) + " seconds");
   const px = x(time), py = y(time);
-  $("ball").setAttribute("cx", px);
-  $("ball").setAttribute("cy", py);
+  $("ball").style.transform = `translate(${px}px,${py}px)`;
   $("traveled").setAttribute("d", arc(time));
   const instant = $("instant");
   instant.textContent = time > 0 && time < flight.duration ? `(${flight.x(time).toFixed(1)}, ${flight.y(time).toFixed(1)}) m` : "";
   instant.setAttribute("x", Math.max(6, Math.min(plot.clientWidth-106,px-40)));
-  instant.setAttribute("y", py > plot.clientHeight - 90 ? py - 22 : py + 25);
+  instant.setAttribute("y", py > plot.clientHeight - 90 ? py - 26 : py + 33);
+  const vyNow = flight.vy - $("g").valueAsNumber * time;
+  const speedNow = Math.hypot(flight.vx, vyNow);
+  $("liveVelocity").textContent = `At t = ${time.toFixed(2)} s  ·  vₓ = ${flight.vx.toFixed(2)} m/s  ·  vᵧ = ${vyNow.toFixed(2)} m/s  ·  |v| = ${speedNow.toFixed(2)} m/s  ·  (${flight.x(time).toFixed(2)}, ${flight.y(time).toFixed(2)}) m`;
   const action = frame !== null ? "Pause" : !time ? "Launch" : time === flight.duration ? "Replay" : "Resume";
   if ($("launch").querySelector("span").textContent !== action) $("launch").querySelector("span").textContent = action;
 }
@@ -210,7 +208,7 @@ for (const button of document.querySelectorAll("[data-dialog]")) {
     $(button.dataset.dialog).showModal();
   };
 }
-for (const close of document.querySelectorAll(".close")) close.onclick = () => close.closest("dialog").close();
+wireDialogs();
 for (const tab of document.querySelectorAll("nav button")) {
   tab.onclick = () => {
     if (frame !== null) $("launch").click();
@@ -220,7 +218,19 @@ for (const tab of document.querySelectorAll("nav button")) {
     }
   };
 }
+const params = new URLSearchParams(location.search), durian = params.get("fruit") === "durian";
+if (durian) $("ball").src = "durian.webp";
+for (const [param, key, min, max] of [["speed","speed0",1,50],["angle","theta",0,90],["height","y0",0,30],["g","g",1,25]]) {
+  const raw = params.get(param);
+  if (raw !== null && raw.trim() !== "") {
+    const val = Number(raw);
+    if (Number.isFinite(val)) {
+      const clamped = String(Math.max(min, Math.min(max, val)));
+      $(key).value = $(key + "Value").value = clamped;
+    }
+  }
+}
 update();
 new ResizeObserver(draw).observe(plot);
 
-practice(projectileQuestions);
+practice(projectileQuestions, score => saveScore("projectile", score, projectileQuestions.length));

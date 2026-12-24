@@ -5,8 +5,8 @@ from urllib.parse import urlsplit
 import os
 
 PUBLIC = set("""
-index.html projectile.html app.js shared.js viewer.js physics.js chemistry.js
-biology.js projectile.js library.css style.css landscape.svg
+index.html projectile.html app.js shared.js viewer.js scene-gl.js physics.js chemistry.js
+biology.js projectile.js library.css style.css mayon.webp mango.webp durian.webp grass.webp orbit.webp orbit.js earth-maps.js
 """.split())
 
 
